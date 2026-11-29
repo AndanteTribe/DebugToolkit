@@ -141,7 +141,9 @@ namespace DebugToolkit
             var listView = new ListView(self._filteredLogs, makeItem: static () => CreateLogLabel(), bindItem: (element, index) =>
             {
                 if (index >= 0 && index < self._filteredLogs.Count)
+                {
                     OnBindItem(self, element, self._filteredLogs[index]);
+                }
                 else
                 {
                     element.style.backgroundColor = DebugConst.StyleColor.Log;
