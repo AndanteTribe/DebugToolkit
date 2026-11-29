@@ -1,6 +1,5 @@
 #nullable enable
 
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -11,7 +10,6 @@ namespace DebugToolkit
     /// </summary>
     public abstract class DebugViewerBase
     {
-
         /// <summary>
         /// Custom <see cref="UnityEngine.UIElements.PanelSettings"/>.
         /// </summary>

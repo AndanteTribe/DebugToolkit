@@ -56,7 +56,7 @@ namespace DebugToolkit
                 _redoStack.Push(value);
 
                 _isUndoRedoOperation = true;
-                this.SetValueWithoutNotify(_undoStack.Pop());
+                SetValueWithoutNotify(_undoStack.Pop());
                 _isUndoRedoOperation = false;
             }
         }
@@ -68,7 +68,7 @@ namespace DebugToolkit
                 _undoStack.Push(value);
 
                 _isUndoRedoOperation = true;
-                this.SetValueWithoutNotify(_redoStack.Pop());
+                SetValueWithoutNotify(_redoStack.Pop());
                 _isUndoRedoOperation = false;
             }
         }
