@@ -32,7 +32,7 @@ namespace DebugToolkit
 
         private void PointerDownHandler(PointerDownEvent e)
         {
-            _targetStartPosition = _moveTarget.transform.position;
+            _targetStartPosition = _moveTarget.resolvedStyle.translate;
             _pointerStartPosition = e.position;
             target.CapturePointer(e.pointerId);
             _enabled = true;
@@ -43,7 +43,7 @@ namespace DebugToolkit
             if (_enabled && target.HasPointerCapture(e.pointerId))
             {
                 var pointerDelta = e.position - _pointerStartPosition;
-                _moveTarget.transform.position = new Vector2(_targetStartPosition.x + pointerDelta.x, _targetStartPosition.y + pointerDelta.y);
+                _moveTarget.style.translate = new Translate(_targetStartPosition.x + pointerDelta.x, _targetStartPosition.y + pointerDelta.y);
             }
         }
 

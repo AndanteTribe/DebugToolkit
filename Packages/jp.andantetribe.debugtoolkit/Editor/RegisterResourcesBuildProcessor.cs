@@ -3,21 +3,15 @@
 using System;
 using UnityEditor;
 using UnityEditor.Build;
-using UnityEditor.Build.Reporting;
 
 namespace DebugToolkit.Editor
 {
     internal sealed class RegisterResourcesBuildProcessor :
-#if UNITY_6000_3_OR_NEWER
         IPreprocessBuildWithContext, IPostprocessBuildWithContext
-#else
-        IPreprocessBuildWithReport, IPostprocessBuildWithReport
-#endif
     {
         int IOrderedCallback.callbackOrder => 0;
         private static UnityEngine.Object[]? s_previousAssets;
 
-#if UNITY_6000_3_OR_NEWER
         void IPreprocessBuildWithContext.OnPreprocessBuild(BuildCallbackContext context)
         {
             if (context.IsPlayerBuild)
@@ -33,18 +27,6 @@ namespace DebugToolkit.Editor
                 Restore();
             }
         }
-
-#else
-        void IPreprocessBuildWithReport.OnPreprocessBuild(BuildReport report)
-        {
-            Prepare(report.summary.platform);
-        }
-
-        void IPostprocessBuildWithReport.OnPostprocessBuild(BuildReport _)
-        {
-            Restore();
-        }
-#endif
 
         private static void Prepare(BuildTarget target)
         {

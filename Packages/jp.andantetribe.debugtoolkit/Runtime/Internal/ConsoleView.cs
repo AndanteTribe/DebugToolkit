@@ -14,20 +14,8 @@ using LogEntry = System.ValueTuple<string, string, UnityEngine.LogType, System.D
 
 namespace DebugToolkit
 {
-#if UNITY_2023_2_OR_NEWER
-    [UxmlElement]
-    internal sealed partial class ConsoleView : VisualElement
-    {
-#else
     internal sealed class ConsoleView : VisualElement
     {
-        /// <summary>
-        /// Factory class for UXML elements to register in UIBuilder's Library.
-        /// </summary>
-        public class ConsoleViewFactory : UxmlFactory<ConsoleView, UxmlTraits>
-        {
-        }
-#endif
 
         private static readonly DateTime s_startTime = DateTime.Now;
         private static readonly Stopwatch s_stopwatch = Stopwatch.StartNew();

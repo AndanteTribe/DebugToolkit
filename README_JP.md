@@ -162,9 +162,6 @@ public class MyDebugView : DebugViewerBase
 ```
 ![profile-info-label.png](Documentation/profile-info-label.png)
 
-### Unity 2023.2以降
-
-
 ### `ScrollView AddTab(this TabView tabView, string label = "")`
 TabViewに新しいタブを追加
 
@@ -279,7 +276,7 @@ importの順序には意味があります（同じ詳細度のルールは後�
 
 ## システム要件
 
-- Unity 2021.3以降
+- Unity 6.3 LTS（6000.3）以降
 - UIElements (UIToolkit)
 
 ## ライセンス

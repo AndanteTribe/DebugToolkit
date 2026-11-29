@@ -158,8 +158,6 @@ public class MyDebugView : DebugViewerBase
 ```
 ![profile-info-label.png](Documentation/profile-info-label.png)
 
-### Unity 2023.2 or newer
-
 ### `ScrollView AddTab(this TabView tabView, string label = "")`
 Adds a new tab to an existing TabView.
 
@@ -275,7 +273,7 @@ other has to follow.
 
 ## Requirements
 
-- Unity 2021.3 or newer
+- Unity 6.3 LTS (6000.3) or newer
 - UIElements (UIToolkit)
 
 ## License
