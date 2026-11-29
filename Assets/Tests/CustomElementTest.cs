@@ -1,4 +1,6 @@
 using System;
+using System.Globalization;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
@@ -44,19 +46,18 @@ namespace DebugToolkit.Tests
             Assert.That(label, Is.Not.Null, "label should be added");
             await Awaitable.EndOfFrameAsync();
 
-            var expectedMemory = ProfileUtils.GetTotalMemoryGB();
-            var frameTiming = ProfileUtils.GetLatestFrameTiming();
-            var expectedMemoryString = expectedMemory.ToString("F2");
-            var expectedCpuFpsString = (1000 / frameTiming.cpuFrameTime).ToString("F0");
-            var expectedCpuFrameTimeString = frameTiming.cpuFrameTime.ToString("F1");
-            var expectedGpuFpsString = (1000 / frameTiming.gpuFrameTime).ToString("F0");
-            var expectedGpuFrameTimeString = frameTiming.gpuFrameTime.ToString("F1");
-
-            Assert.That(label.text, Does.Contain(expectedMemoryString), "memory value should be contained in label.");
-            Assert.That(label.text, Does.Contain(expectedCpuFpsString), "cpu fps value should be contained in label.");
-            Assert.That(label.text, Does.Contain(expectedCpuFrameTimeString), "cpu frame time value should be contained in label.");
-            Assert.That(label.text, Does.Contain(expectedGpuFpsString), "gpu fps value should be contained in label.");
-            Assert.That(label.text, Does.Contain(expectedGpuFrameTimeString), "gpu frame time value should be contained in label.");
+            // Inspect the displayed sample; sampling again can return values from a different frame.
+            var separator = Regex.Escape(NumberFormatInfo.CurrentInfo.NumberDecimalSeparator);
+            var infinity = Regex.Escape(NumberFormatInfo.CurrentInfo.PositiveInfinitySymbol);
+            var timing = $@"(?:\d+|{infinity})fps \( \d+{separator}\dms\)";
+            var lines = label.text.TrimEnd().Split(new[] { Environment.NewLine }, StringSplitOptions.None);
+            Assert.That(lines, Has.Length.EqualTo(6));
+            Assert.That(lines[0], Is.EqualTo("<b>Performance</b>"));
+            Assert.That(lines[1], Does.Match(@"^Frame: \d+$"));
+            Assert.That(lines[2], Does.Match(@"^GC: \d+$"));
+            Assert.That(lines[3], Does.Match($"^CPU: {timing}$"));
+            Assert.That(lines[4], Does.Match($"^GPU: {timing}$"));
+            Assert.That(lines[5], Does.Match($@"^Memory: \d+{separator}\d{{2}}GB$"));
         }
 
         [Test]
