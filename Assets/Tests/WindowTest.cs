@@ -179,7 +179,7 @@ namespace DebugToolkit.Tests
             await ClickAtPositionAsync(mouse, new Vector2(476, 894));
 
             var parent = windows[0].parent;
-            int lastIndex = parent.childCount - 1;
+            var lastIndex = parent.childCount - 1;
             Assert.That(parent[lastIndex], Is.EqualTo(windows[1]),
                 "Clicked window1 should be brought to front (last child in parent).");
 

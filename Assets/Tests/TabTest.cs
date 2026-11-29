@@ -42,7 +42,8 @@ namespace DebugToolkit.Tests
         public void TabView_IsCorrectlyAdded_WhenAddTab()
         {
             var anotherWindow = _debugViewTabTest.Root.AddWindow("AnotherWindow");
-            var (tabRoot, tab) = anotherWindow.AddTab();
+
+            var (_, _) = anotherWindow.AddTab();
             Assert.That(anotherWindow.Q<TabView>(), Is.Not.Null, "TabView should be added to Window when AddTab.");
         }
 
@@ -51,7 +52,8 @@ namespace DebugToolkit.Tests
         public void TabLabel_IsCorrectlySet()
         {
             var anotherWindow = _debugViewTabTest.Root.AddWindow("AnotherWindow");
-            var (tabRoot, tab) = anotherWindow.AddTab("NewTab");
+
+            var (_, _) = anotherWindow.AddTab("NewTab");
             Assert.That(anotherWindow.Q<Tab>(), Is.Not.Null);
             Assert.That(anotherWindow.Q<Tab>().label, Is.EqualTo("NewTab"), "Tab label should be set correctly.");
         }

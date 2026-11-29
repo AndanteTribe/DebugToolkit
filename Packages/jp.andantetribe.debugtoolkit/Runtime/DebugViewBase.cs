@@ -138,7 +138,10 @@ namespace DebugToolkit
         private static void SetVisibility(DebugWindow window, bool visible)
         {
             if (window.VisibilityToggleButton != null)
+            {
                 window.VisibilityToggleButton.value = visible;
+            }
+
             window.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
         }
     }
