@@ -12,22 +12,27 @@ namespace DebugToolkit
         private Vector3 _pointerStartPosition;
         private bool _enabled;
 
+        private static readonly EventCallback<PointerDownEvent, DragManipulator> s_pointerDown = static (evt, self) => self.PointerDownHandler(evt);
+        private static readonly EventCallback<PointerMoveEvent, DragManipulator> s_pointerMove = static (evt, self) => self.PointerMoveHandler(evt);
+        private static readonly EventCallback<PointerUpEvent, DragManipulator> s_pointerUp = static (evt, self) => self.PointerUpHandler(evt);
+        private static readonly EventCallback<PointerCaptureOutEvent, DragManipulator> s_pointerCaptureOut = static (evt, self) => self.PointerCaptureOutHandler(evt);
+
         public DragManipulator(VisualElement moveTarget) => _moveTarget = moveTarget;
 
         protected override void RegisterCallbacksOnTarget()
         {
-            target.RegisterCallback<PointerDownEvent>(PointerDownHandler, TrickleDown.TrickleDown);
-            target.RegisterCallback<PointerMoveEvent>(PointerMoveHandler, TrickleDown.TrickleDown);
-            target.RegisterCallback<PointerUpEvent>(PointerUpHandler, TrickleDown.TrickleDown);
-            target.RegisterCallback<PointerCaptureOutEvent>(PointerCaptureOutHandler, TrickleDown.TrickleDown);
+            target.RegisterCallback(s_pointerDown, this, TrickleDown.TrickleDown);
+            target.RegisterCallback(s_pointerMove, this, TrickleDown.TrickleDown);
+            target.RegisterCallback(s_pointerUp, this, TrickleDown.TrickleDown);
+            target.RegisterCallback(s_pointerCaptureOut, this, TrickleDown.TrickleDown);
         }
 
         protected override void UnregisterCallbacksFromTarget()
         {
-            target.UnregisterCallback<PointerDownEvent>(PointerDownHandler, TrickleDown.TrickleDown);
-            target.UnregisterCallback<PointerMoveEvent>(PointerMoveHandler, TrickleDown.TrickleDown);
-            target.UnregisterCallback<PointerUpEvent>(PointerUpHandler, TrickleDown.TrickleDown);
-            target.UnregisterCallback<PointerCaptureOutEvent>(PointerCaptureOutHandler, TrickleDown.TrickleDown);
+            target.UnregisterCallback(s_pointerDown, TrickleDown.TrickleDown);
+            target.UnregisterCallback(s_pointerMove, TrickleDown.TrickleDown);
+            target.UnregisterCallback(s_pointerUp, TrickleDown.TrickleDown);
+            target.UnregisterCallback(s_pointerCaptureOut, TrickleDown.TrickleDown);
         }
 
         private void PointerDownHandler(PointerDownEvent e)

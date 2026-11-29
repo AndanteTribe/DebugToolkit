@@ -70,8 +70,7 @@ namespace DebugToolkit
             if (root.Query<Button>(className: DebugConst.ClassName + "__toggle-all-button").ToList().Count == 0)
             {
                 var toggleAllButton = new Button();
-                toggleAllButton.RegisterCallback<ClickEvent>((_)
-                    => ToggleAllVisible());
+                toggleAllButton.RegisterCallback<ClickEvent, DebugViewerBase>(static (_, viewer) => viewer.ToggleAllVisible(), this);
                 toggleAllButton.AddToClassList(DebugConst.ClassName + "__toggle-all-button");
                 safeAreaContainer.Add(toggleAllButton);
             }

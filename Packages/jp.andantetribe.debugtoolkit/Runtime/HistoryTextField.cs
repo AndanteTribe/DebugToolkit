@@ -15,8 +15,8 @@ namespace DebugToolkit
 
         public HistoryTextField(string label = "") : base(label)
         {
-            this.RegisterValueChangedCallback(OnValueChanged);
-            RegisterCallback<KeyDownEvent>(OnKeyDown);
+            RegisterCallback<ChangeEvent<string>, HistoryTextField>(static (evt, self) => self.OnValueChanged(evt), this);
+            RegisterCallback<KeyDownEvent, HistoryTextField>(static (evt, self) => self.OnKeyDown(evt), this);
         }
 
         private void OnValueChanged(ChangeEvent<string> evt)
