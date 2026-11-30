@@ -212,6 +212,10 @@ The few colors that depend on runtime state and therefore come from C# (log row 
 window-list toggles) live in `DebugConst.StyleColor`. They mirror the USS tokens: change one and the
 other has to follow.
 
+## VR (World Space UI)
+
+For scene placement and XR input, see the UI Toolkit station in the `DemoScene` from Unity’s XR Interaction Toolkit [World Space UI sample](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.3/manual/samples-world-space-ui.html). Configure your world-space `UIDocument` in the scene, then pass it to `DebugViewer.Create(document)` to add the menu. Your project controls its placement and input.
+
 ## Requirements
 
 - Unity 6.3 LTS (6000.3) or newer

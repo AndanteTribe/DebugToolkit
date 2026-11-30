@@ -215,6 +215,10 @@ importの順序には意味があります（同じ詳細度のルールは後�
 `DebugConst.StyleColor`にまとまっています。USSのトークンと対になっているので、
 片方を変えたらもう片方も合わせてください。
 
+## VR（ワールド空間 UI）
+
+シーンへの配置と XR 入力の設定は、Unity の XR Interaction Toolkit にある [World Space UI サンプル](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.3/manual/samples-world-space-ui.html)の `DemoScene` 内の UI Toolkit の例を参照してください。配置と入力はプロジェクト側で設定し、ワールド空間に配置した `UIDocument` を `DebugViewer.Create(document)` に渡すと、そこにデバッグメニューが追加されます。
+
 ## システム要件
 
 - Unity 6.3 LTS（6000.3）以降
