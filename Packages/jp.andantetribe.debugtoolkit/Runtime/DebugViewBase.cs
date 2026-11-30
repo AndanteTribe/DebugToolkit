@@ -85,63 +85,20 @@ namespace DebugToolkit
         /// </summary>
         private void ToggleAllVisible()
         {
-            if (MasterWindow != null)
+            if (MasterWindow == null)
             {
-                var debugWindows = MasterWindow.GetAllDebugWindows();
-                if (debugWindows.Count == 0)
-                {
-                    return;
-                }
-
-                var isAnyVisibleEnable = false;
-
-                foreach (var window in debugWindows)
-                {
-                    if (window.style.display == DisplayStyle.Flex)
-                    {
-                        isAnyVisibleEnable = true;
-                        break;
-                    }
-                }
-
-                foreach (var window in debugWindows)
-                {
-                    if (isAnyVisibleEnable)
-                    {
-                        SetVisibility(window, false);
-                    }
-                    else if (ShouldBeVisibleByDefault(window))
-                    {
-                        SetVisibility(window, true);
-                    }
-                }
-            }
-        }
-
-        /// <summary>
-        /// Should the window be visible by default?
-        /// The last operated window and windows with the master window class name are visible by default.
-        /// </summary>
-        /// <param name="window"></param>
-        /// <returns></returns>
-        private static bool ShouldBeVisibleByDefault(DebugWindow window) =>
-                window.IsLastOperated ||
-                window.ClassListContains(DebugConst.MasterWindowClassName) ||
-                window.GetDebugWindowParent().ClassListContains(DebugConst.MasterWindowClassName);
-
-        /// <summary>
-        /// Sets the visibility of the specified debug window and updates the state of its toggle button.
-        /// </summary>
-        /// <param name="window">The debug window to update.</param>
-        /// <param name="visible">True to show the window, false to hide it.</param>
-        private static void SetVisibility(DebugWindow window, bool visible)
-        {
-            if (window.VisibilityToggleButton != null)
-            {
-                window.VisibilityToggleButton.value = visible;
+                return;
             }
 
-            window.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+            var windows = MasterWindow.GetAllDebugWindows();
+            var hideAll = windows.Exists(static window => window.IsVisible);
+            foreach (var window in windows)
+            {
+                if (hideAll || window.ShouldBeVisibleByDefault)
+                {
+                    window.SetVisible(!hideAll);
+                }
+            }
         }
     }
 }

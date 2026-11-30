@@ -21,5 +21,21 @@ namespace DebugToolkit
         /// Note: The master window does not utilize this toggle button.
         /// </summary>
         public Toggle? VisibilityToggleButton { get; set; }
+
+        public bool IsVisible => style.display == DisplayStyle.Flex;
+
+        public bool ShouldBeVisibleByDefault =>
+            IsLastOperated ||
+            ClassListContains(DebugConst.MasterWindowClassName) ||
+            this.GetDebugWindowParent().ClassListContains(DebugConst.MasterWindowClassName);
+
+        public void SetVisible(bool value)
+        {
+            if (VisibilityToggleButton != null)
+            {
+                VisibilityToggleButton.value = value;
+            }
+            style.display = value ? DisplayStyle.Flex : DisplayStyle.None;
+        }
     }
 }
