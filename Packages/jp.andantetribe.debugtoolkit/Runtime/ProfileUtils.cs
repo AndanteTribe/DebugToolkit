@@ -13,7 +13,6 @@ namespace DebugToolkit
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float GetTotalMemoryGB() => Profiler.GetTotalReservedMemoryLong() / MathF.Pow(1024f, 3);
 
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static FrameTiming GetLatestFrameTiming()
         {
 #if UNITY_EDITOR

@@ -56,9 +56,8 @@ namespace DebugToolkit
                 var button = new Button();
                 button.RegisterCallback<ClickEvent, VisualElement>(static (_, master) =>
                 {
-                    var windows = master.GetAllDebugWindows();
-                    var hideAll = windows.Exists(static window => window.IsVisible);
-                    foreach (var window in windows)
+                    var hideAll = master.GetAllDebugWindows().Where(static window => window.IsVisible).First() != null;
+                    foreach (var window in master.GetAllDebugWindows().Build())
                     {
                         if (hideAll || window.ShouldBeVisibleByDefault)
                         {

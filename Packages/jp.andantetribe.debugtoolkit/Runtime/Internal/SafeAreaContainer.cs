@@ -14,7 +14,6 @@ namespace DebugToolkit
     /// </summary>
     internal sealed class SafeAreaContainer : VisualElement
     {
-
         /// <summary>
         /// Initializes a new instance of the <see cref="SafeAreaContainer"/> class.
         /// </summary>
