@@ -1,10 +1,9 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Text.RegularExpressions;
-using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
@@ -12,41 +11,15 @@ namespace DebugToolkit.Tests
 {
     public class CustomElementTest : TestBase
     {
-        private DebugViewTestBase _debugViewCustomElementTest;
-
-        [OneTimeSetUp]
-        public override void OneTimeSetUp() => base.OneTimeSetUp();
-
-        [SetUp]
-        public override async Task SetUp()
-        {
-            await base.SetUp();
-            _debugViewCustomElementTest = new DebugViewTestBase();
-            _debugViewCustomElementTest.Start();
-        }
-
-        [TearDown]
-        public override async Task TearDown()
-        {
-            await base.TearDown();
-
-            // Destroy the instance. In some cases, it might be better not to do this.
-            _debugViewCustomElementTest = null;
-        }
-
         [Test]
-        public async Task AddProfileInfoLabel_DisplaysCorrectProfileInfo()
+        public void AddProfileInfoLabel_DisplaysCorrectProfileInfo()
         {
-            var root = _debugViewCustomElementTest.Root;
-            var window = root.AddWindow("TestWindow");
-            window.parent.style.display = DisplayStyle.Flex;
+            var window = Master.AddWindow("Profile");
             window.AddProfileInfoLabel();
+            Click(WindowToggle("Profile"));
             var label = window.Q<Label>();
 
-            Assert.That(label, Is.Not.Null, "label should be added");
-            await Awaitable.EndOfFrameAsync();
-
-            // Inspect the displayed sample; sampling again can return values from a different frame.
+            // Inspect one displayed sample; sampling again can return values from a different frame.
             var separator = Regex.Escape(NumberFormatInfo.CurrentInfo.NumberDecimalSeparator);
             var infinity = Regex.Escape(NumberFormatInfo.CurrentInfo.PositiveInfinitySymbol);
             var timing = $@"(?:\d+|{infinity})fps \( \d+{separator}\dms\)";
@@ -61,91 +34,132 @@ namespace DebugToolkit.Tests
         }
 
         [Test]
-        [TestCase(220, 332, 441, LogType.Error)]
-        [TestCase(220, 441, 332, LogType.Warning)]
-        [TestCase(332, 441, 220, LogType.Log)]
-        [TestCase(332, 220, 441, LogType.Error)]
-        [TestCase(441, 220, 332, LogType.Warning)]
-        [TestCase(441, 332, 220, LogType.Log)]
-        public async Task ConsoleView_SearchAndCategorizeMessages_WorksCorrectly(
-            int positionX0, int positionX1, int positionX2, LogType type)
+        public void ConsoleView_SearchAndSeverityFiltersCombine_AndClearRemovesVisibleRows()
         {
-            ConsoleView.Initialize();
+            var console = OpenConsole();
+            Debug.Log("UITest player joined");
+            Debug.LogWarning("UITest player warning");
+            LogAssert.Expect(LogType.Error, "UITest player error");
+            Debug.LogError("UITest player error");
+            Debug.Log("UITest unrelated");
 
-            var window = _debugViewCustomElementTest.Root.AddWindow("TestWindow");
-            window.parent.style.display = DisplayStyle.Flex;
-            var consoleView = window.AddConsoleView();
-            Assert.That(consoleView, Is.Not.Null, "ConsoleView has not been created.");
+            Click(console.Q<TextField>());
+            simulate.TypingText("PLAYER");
+            simulate.FrameUpdate();
+            AssertMessages("UITest player joined", "UITest player warning", "UITest player error");
+            ToggleSeverity("Log");
+            AssertMessages("UITest player warning", "UITest player error");
+            ToggleSeverity("Warning");
+            AssertMessages("UITest player error");
+            ToggleSeverity("Error");
+            AssertMessages();
+            ToggleSeverity("Log");
+            AssertMessages("UITest player joined");
+            Click(console.Query<Button>().Where(button => button.text == "Clear").First());
+            AssertMessages();
 
-            Debug.Log("Test log message");
-            Debug.LogWarning("Test warning message");
-            LogAssert.Expect("Test error message");
-            Debug.LogError("Test error message");
-
-            await Awaitable.NextFrameAsync();
-
-            var listView = consoleView.Q<ListView>();
-            Assert.That(listView, Is.Not.Null, "The ListView does not exist.");
-            var items = listView.itemsSource;
-            Assert.That(items, Is.Not.Null, "The list items are not created.");
-            Assert.That(items.Count, Is.GreaterThanOrEqualTo(3), "There are fewer than 3 items in the ListView.");
-
-            var mouse = InputSystem.AddDevice<Mouse>();
-            await ClickAtPositionAsync(mouse, new Vector2(positionX0, 852));
-
-            var filteredItems = listView.itemsSource;
-            Assert.That(filteredItems, Is.Not.Null, "1: The type of the filter result is incorrect.");
-            Assert.That(filteredItems.Count, Is.EqualTo(2), "1: The search results are not filtered correctly.");
-
-            await ClickAtPositionAsync(mouse, new Vector2(positionX1, 852));
-
-            filteredItems = listView.itemsSource;
-            Assert.That(filteredItems, Is.Not.Null, "2: The type of the filter result is incorrect.");
-            Assert.That(filteredItems.Count, Is.EqualTo(1), "2: The search results are not filtered correctly.");
-            var logEntry = filteredItems[0] as (string, string, LogType, DateTime)?;
-            Assert.That(logEntry?.Item3, Is.EqualTo(type), "2: The log type of the filter result is not a warning.");
-
-            await ClickAtPositionAsync(mouse, new Vector2(positionX2, 852));
-
-            filteredItems = listView.itemsSource;
-            Assert.That(filteredItems, Is.Not.Null, "3: The type of the filter result is incorrect.");
-            Assert.That(filteredItems.Count, Is.EqualTo(0), "3: The search results are not filtered correctly.");
+            void ToggleSeverity(string label) => Click(console.Query<Toggle>().Where(toggle => toggle.label == label).First());
+            void AssertMessages(params string[] expected)
+            {
+                var messages = console.Q<ListView>().itemsSource.Cast<(string message, string, LogType, DateTime)>()
+                    .Select(entry => entry.message);
+                Assert.That(messages, Is.EqualTo(expected));
+            }
         }
 
         [Test]
-        public async Task ConsoleView_ClickLogEntry_CopiesPressedLogText()
+        public void ConsoleView_TimestampAndStackTraceTogglesReformatAnExistingRow()
         {
-            ConsoleView.Initialize();
-            GUIUtility.systemCopyBuffer = "";
+            var console = OpenConsole();
+            const string message = "UITest log formatting";
+            var previousTrace = Application.GetStackTraceLogType(LogType.Log);
+            try
+            {
+                Application.SetStackTraceLogType(LogType.Log, StackTraceLogType.ScriptOnly);
+                Debug.Log(message);
+            }
+            finally
+            {
+                Application.SetStackTraceLogType(LogType.Log, previousTrace);
+            }
+            simulate.FrameUpdate();
 
-            var window = _debugViewCustomElementTest.Root.AddWindow("TestWindow");
-            window.parent.style.display = DisplayStyle.Flex;
-            var consoleView = window.AddConsoleView();
+            var list = console.Q<ListView>();
+            string RowText() => list.Query<Label>().Where(row => row.text.Contains(message)).First().text;
+            var timestamp = console.Query<Toggle>().Where(toggle => toggle.label == "Timestamp").First();
+            var stackTrace = console.Query<Toggle>().Where(toggle => toggle.label == "StackTrace").First();
 
+            Assert.That(RowText(), Does.Match(@"^\[Log\] \[\d{2}.\d{2}.\d{2}\.\d{3}\] UITest log formatting$"));
+            Click(timestamp);
+            Assert.That(RowText(), Is.EqualTo("[Log] " + message));
+            Click(stackTrace);
+            Assert.That(RowText(), Does.StartWith("[Log] " + message + Environment.NewLine));
+            Assert.That(RowText(), Does.Contain(nameof(ConsoleView_TimestampAndStackTraceTogglesReformatAnExistingRow)));
+            Click(stackTrace);
+            Assert.That(RowText(), Is.EqualTo("[Log] " + message));
+        }
+
+        [Test]
+        public void ConsoleView_ClickLogEntry_CopiesOnlyItsDisplayedTextAndHighlightsIt()
+        {
+            var console = OpenConsole();
             Debug.Log("Pressed log message");
             Debug.LogWarning("Other warning message");
+            simulate.FrameUpdate();
+            var list = console.Q<ListView>();
+            var row = list.Query<Label>().Where(label => label.text.Contains("Pressed log message")).First();
+            Assert.That(row, Is.Not.Null);
+            Assert.That(console.Query<Button>().Where(button => button.text == "Copy").First(), Is.Null);
 
-            await Awaitable.NextFrameAsync();
+            var previousClipboard = GUIUtility.systemCopyBuffer;
+            try
+            {
+                GUIUtility.systemCopyBuffer = "";
+                // Inspect transient feedback before the next scheduled list update.
+                simulate.Click(row);
+                Assert.That(GUIUtility.systemCopyBuffer, Is.EqualTo(row.text));
+                Assert.That(row.style.borderLeftWidth.value, Is.GreaterThan(0f));
+                Assert.That(row.style.unityFontStyleAndWeight.value, Is.EqualTo(FontStyle.Bold));
+                simulate.FrameUpdateMs(500);
+                Assert.That(row.style.borderLeftWidth.value, Is.Zero);
+                Assert.That(row.style.unityFontStyleAndWeight.value, Is.EqualTo(FontStyle.Normal));
+            }
+            finally
+            {
+                GUIUtility.systemCopyBuffer = previousClipboard;
+            }
+        }
 
-            var listView = consoleView.Q<ListView>();
-            Assert.That(listView, Is.Not.Null, "The ListView does not exist.");
-            Assert.That(listView.itemsSource.Count, Is.GreaterThanOrEqualTo(2), "The ListView should contain test logs.");
+        [Test]
+        public void HistoryTextField_UndoRedoAndNewInputFollowEditHistory()
+        {
+            var field = new HistoryTextField();
+            var modifier = Application.platform is RuntimePlatform.OSXEditor or RuntimePlatform.OSXPlayer
+                ? EventModifiers.Command : EventModifiers.Control;
+            Master.Add(field);
+            Click(field);
+            simulate.TypingText("ab");
+            Assert.That(field.value, Is.EqualTo("ab"));
 
-            var buttons = consoleView.Query<Button>().ToList();
-            Assert.That(buttons.Exists(button => button.text == "Copy"), Is.False, "Bulk copy button should not exist.");
+            simulate.KeyPress(KeyCode.Z, modifier);
+            simulate.FrameUpdate();
+            Assert.That(field.value, Is.EqualTo("a"));
+            simulate.KeyPress(KeyCode.Z, modifier | EventModifiers.Shift);
+            simulate.FrameUpdate();
+            Assert.That(field.value, Is.EqualTo("ab"));
+            simulate.KeyPress(KeyCode.Z, modifier);
+            simulate.FrameUpdate();
+            simulate.TypingText("c");
+            simulate.KeyPress(KeyCode.Z, modifier | EventModifiers.Shift);
+            Assert.That(field.value, Is.EqualTo("ac"));
+        }
 
-            var labels = consoleView.Query<Label>().ToList();
-            var logLabel = labels.Find(label => label.text.Contains("Pressed log message"));
-            Assert.That(logLabel, Is.Not.Null, "The log entry label should exist.");
-
-            using var clickEvent = ClickEvent.GetPooled();
-            clickEvent.target = logLabel;
-            logLabel.SendEvent(clickEvent);
-
-            Assert.That(GUIUtility.systemCopyBuffer, Does.Contain("Pressed log message"));
-            Assert.That(GUIUtility.systemCopyBuffer, Does.Not.Contain("Other warning message"));
-            Assert.That(logLabel.style.borderLeftWidth.value, Is.GreaterThan(0f));
-            Assert.That(logLabel.style.unityFontStyleAndWeight.value, Is.EqualTo(FontStyle.Bold));
+        private VisualElement OpenConsole()
+        {
+            ConsoleView.Initialize();
+            var console = Master.AddWindow("Console").AddConsoleView();
+            Click(WindowToggle("Console"));
+            return console;
         }
     }
 }
