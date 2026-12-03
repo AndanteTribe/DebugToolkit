@@ -1,6 +1,6 @@
 [![Run the Unity Test](https://github.com/AndanteTribe/DebugToolkit/actions/workflows/unity-test.yml/badge.svg)](https://github.com/AndanteTribe/DebugToolkit/actions/workflows/unity-test.yml)
 [![Readme_EN](https://img.shields.io/badge/DebugToolkit-English-red)](README.md)
-![OpenUPM](https://img.shields.io/npm/v/jp.andantetribe.debugtoolkit?label=openupm\&registry_uri=https://package.openupm.com)
+[![OpenUPM](https://img.shields.io/npm/v/jp.andantetribe.debugtoolkit?label=openupm\&registry_uri=https://package.openupm.com)](https://openupm.com/packages/jp.andantetribe.debugtoolkit/)
 # DebugToolkit
 
 DebugToolkitはランタイム上のデバッグメニューを簡単に実装できるライブラリです。
