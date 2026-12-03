@@ -2,108 +2,103 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using NUnit.Framework;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 using UnityEngine;
-using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
 namespace DebugToolkit.Tests
 {
     public class UssTest : TestBase
     {
-        private DebugViewTestBase _debugViewUssTest;
+#if UNITY_EDITOR
+        private EditorWindow _gameView;
+        private Rect _position;
+        private Vector2 _minSize, _maxSize;
 
-        [OneTimeSetUp]
-        public override void OneTimeSetUp()
+        public override void FixtureOneTimeSetUp()
         {
-            var directoryPath = Path.Combine(Application.dataPath, "..", "artifacts-screenshot");
-            Directory.CreateDirectory(directoryPath);
-
-            base.OneTimeSetUp();
+            base.FixtureOneTimeSetUp();
+            // Match the Game View used for the existing screenshot series.
+            _gameView = EditorWindow.GetWindow(System.Type.GetType("UnityEditor.GameView,UnityEditor"));
+            _position = _gameView.position;
+            _minSize = _gameView.minSize;
+            _maxSize = _gameView.maxSize;
+            _gameView.minSize = _gameView.maxSize = new Vector2(1920, 1080);
+            _gameView.position = new Rect(0, 0, 1920, 1080);
         }
 
-        [SetUp]
-        public override async Task SetUp()
+        public override void FixtureOneTimeTearDown()
         {
-            await base.SetUp();
-            _debugViewUssTest = new DebugViewTestBase();
-            _debugViewUssTest.Start();
+            _gameView.minSize = _minSize;
+            _gameView.maxSize = _maxSize;
+            _gameView.position = _position;
+            base.FixtureOneTimeTearDown();
+        }
+#endif
+
+        [TestCase(false, "UssWindow_AllElementsTest")]
+        [TestCase(true, "UssTab_AllElementsTest")]
+        public async Task StyledControls_ScrollFromTopToBottom(bool inTab, string screenshotPrefix)
+        {
+            var loadScene = !SceneManager.GetSceneByName("DefaultTests").isLoaded;
+            if (loadScene)
+            {
+                await SceneManager.LoadSceneAsync("DefaultTests", LoadSceneMode.Additive);
+            }
+            try
+            {
+                var title = inTab ? "UssTabTest" : "UssWindowTest";
+                var window = Master.AddWindow(title);
+                ScrollView scroll;
+                if (inTab)
+                {
+                    (_, scroll) = window.AddTab("Test");
+                }
+                else
+                {
+                    scroll = new ScrollView();
+                    window.Add(scroll);
+                }
+                AddAllUIElements(scroll);
+                Click(WindowToggle(title));
+                Assert.That(window.parent.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+                Assert.That(scroll.scrollOffset.y, Is.Zero);
+                Assert.That(scroll.verticalScroller.highValue, Is.GreaterThan(0));
+                await CaptureScreenAsync(screenshotPrefix + "_scroll-before");
+
+                // A positive wheel delta scrolls towards the end of a UI Toolkit ScrollView.
+                simulate.ScrollWheel(scroll.contentViewport, new Vector2(0, 100));
+                simulate.FrameUpdate();
+                Assert.That(scroll.scrollOffset.y, Is.EqualTo(scroll.verticalScroller.highValue).Within(1f));
+                await CaptureScreenAsync(screenshotPrefix + "_scroll-after");
+            }
+            finally
+            {
+                if (loadScene)
+                {
+                    await SceneManager.UnloadSceneAsync("DefaultTests");
+                }
+            }
         }
 
-        [TearDown]
-        public override async Task TearDown()
+        private static async Awaitable CaptureScreenAsync(string name)
         {
-            await base.TearDown();
-
-            // Destroy the instance. In some cases, it might be better not to do this.
-            _debugViewUssTest = null;
-        }
-
-        [Test]
-        public async Task UssWindow_AllElementsTest()
-        {
-            var window = _debugViewUssTest.Root.AddWindow("UssWindowTest");
-            var scrollView = new ScrollView();
-            window.Add(scrollView);
-            AddAllUIElements(scrollView);
-
-            var mouse = InputSystem.AddDevice<Mouse>();
-
-            var toggle = _debugViewUssTest.Root.Query<Toggle>().First();
-            Assert.That(toggle, Is.Not.Null);
-            Assert.That(toggle.value, Is.False, "Toggle should be false initially");
-
-            await ClickAtPositionAsync(mouse, new Vector2(133, 910));
-
-            // ここで実際にボタンが押せたかアサート
-            Assert.That(toggle.value, Is.True, "Not Push the Button");
-
-            await CaptureScreenAsync(nameof(UssWindow_AllElementsTest) + "_scroll-before");
-
-            await ScrollAtPositionAsync(mouse, new Vector2(525, 430), new Vector2(0, -100));
-
-            await CaptureScreenAsync(nameof(UssWindow_AllElementsTest) + "_scroll-after");
-
-            Assert.That(window.Q(className: DebugConst.WindowContentClassName).childCount, Is.GreaterThan(0));
-        }
-
-        [Test]
-        public async Task UssTab_AllElementsTest()
-        {
-            var window = _debugViewUssTest.Root.AddWindow("UssTabTest");
-            var (tabRoot, tab1) = window.AddTab("Test");
-            AddAllUIElements(tab1);
-
-            var mouse = InputSystem.AddDevice<Mouse>();
-            var toggle = _debugViewUssTest.Root.Query<Toggle>().First();
-
-            Assert.That(toggle, Is.Not.Null);
-            Assert.That(toggle.value, Is.False, "Toggle should be false initially");
-
-            await ClickAtPositionAsync(mouse, new Vector2(133, 910));
-
-            // ここで実際にボタンが押せたかアサート
-            Assert.That(toggle.value, Is.True, "Not Push the Button");
-
-            await CaptureScreenAsync(nameof(UssTab_AllElementsTest) + "_scroll-before");
-
-            await ScrollAtPositionAsync(mouse, new Vector2(525, 430), new Vector2(0, -100));
-
-            await CaptureScreenAsync(nameof(UssTab_AllElementsTest) + "_scroll-after");
-
-            Assert.That(tab1.childCount, Is.GreaterThan(0));
-        }
-
-        private static async Awaitable<string> CaptureScreenAsync(string fineName)
-        {
-            var directoryPath = Path.Combine(Application.dataPath, "..", "artifacts-screenshot");
-
+            await Awaitable.NextFrameAsync();
             await Awaitable.EndOfFrameAsync();
-            var result = Path.Combine(directoryPath, fineName + ".png");
-
-            // スクリーンショット撮影
-            ScreenCapture.CaptureScreenshot(result);
-            Debug.Log($"Screenshot captured: {result}");
-            return result;
+            var directory = Path.Combine(Application.dataPath, "..", "artifacts-screenshot", "current");
+            Directory.CreateDirectory(directory);
+            var texture = ScreenCapture.CaptureScreenshotAsTexture();
+            try
+            {
+                File.WriteAllBytes(Path.Combine(directory, name + ".png"), texture.EncodeToPNG());
+            }
+            finally
+            {
+                Object.DestroyImmediate(texture);
+            }
         }
 
         private enum TestEnum

@@ -41,6 +41,6 @@ namespace DebugToolkit
 
         public void AppendLine() => Append(Environment.NewLine);
 
-        public override string ToString() => new string(_buffer[.._written]);
+        public override readonly string ToString() => new(_buffer[.._written]);
     }
 }

@@ -38,10 +38,13 @@ DebugToolkitはインストール後、デフォルトで有効になります�
 
 ### 基本的な使用方法
 
-1. `DebugViewerBase`を継承したクラスを作成
-2. `CreateViewGUI()`メソッドをオーバーライド
-3. `CreateViewGUI()`内でデバッグメニューを実装
-4. Runtimeで`Start()`を呼び出す
+実行時に `DebugViewer.Create()` を呼ぶと、マスターウィンドウの本文が `VisualElement` として返ります。本文に直接コントロールを追加するか、`AddWindow()` で別のウィンドウを作成できます。
+
+| 呼び出し方 | メニューの作成先 |
+| --- | --- |
+| `DebugViewer.Create()` | シーンをまたいで存続する `UIDocument` を新規作成します。呼び出すたびに別のメニューができます。 |
+| `DebugViewer.Create(panelSettings, themeStyleSheet)` | 新規作成するドキュメントに `PanelSettings` と `ThemeStyleSheet` を任意で指定できます。テーマを割り当てるのは設定にテーマがない場合だけで、既存のテーマが優先されます。 |
+| `DebugViewer.Create(document)` | 既存の `UIDocument` に、元の UI を残してメニューを追加します。ドキュメントの寿命と既存のパネル設定は変えず、設定がなければ Toolkit の既定値を使います。メニュー構築時にはドキュメントが有効で、パネルに接続されている必要があります。 |
 
 ### 例
 
@@ -51,11 +54,11 @@ using DebugToolkit;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-public class MyDebugView : DebugViewerBase
+public class DebugInitializer : MonoBehaviour
 {
-    protected override VisualElement CreateViewGUI()
+    void Start()
     {
-        var root = base.CreateViewGUI();
+        var root = DebugViewer.Create();
 
         // パフォーマンス情報を追加
         root.AddProfileInfoLabel();
@@ -64,26 +67,6 @@ public class MyDebugView : DebugViewerBase
         var button = new Button() { text = "Hoge" };
         button.RegisterCallback<ClickEvent>(_ => Debug.Log("Hoge"));
         root.Add(button);
-
-        return root;
-    }
-}
-#endif
-```
-
-```csharp
-#if !DISABLE_DEBUGTOOLKIT
-using UnityEngine;
-
-public class DebugInitializer : MonoBehaviour
-{
-    private MyDebugView _debugView;
-
-    void Start()
-    {
-        _debugView = new MyDebugView();
-        // デバッグメニューを構築
-        _debugView.Start();
     }
 }
 #endif
@@ -102,68 +85,39 @@ Package Managerから`Samples`をインポートすることで、サンプル�
 
 ## 拡張メソッド
 
-### ``VisualElement AddWindow(this VisualElement root, string windowName)``
+### `VisualElement AddWindow(this VisualElement root, string windowName = "")`
 新しいデバッグウィンドウを追加します。
 ```csharp
 #if !DISABLE_DEBUGTOOLKIT
-public class MyDebugView : DebugViewerBase
-{
-    protected override VisualElement CreateViewGUI()
-    {
-        var root = base.CreateViewGUI();
-
-        var window = root.AddWindow("Window1");
-        window.Add(new Label("This is New Window"));
-
-        return root;
-    }
-}
+var root = DebugViewer.Create();
+var window = root.AddWindow("Window1");
+window.Add(new Label("This is New Window"));
 #endif
 ```
 ![window.png](Documentation/window.png)
 ![window-open.png](Documentation/window-open.png)
 
-### `void AddConsoleView(this VisualElement root)`
+### `VisualElement AddConsoleView(this VisualElement root)`
 コンソールログビューを追加します。
 ランタイム上でUnityのコンソールログを確認できます。
 ```csharp
 #if !DISABLE_DEBUGTOOLKIT
-public class MyDebugView : DebugViewerBase
-{
-    protected override VisualElement CreateViewGUI()
-    {
-        var root = base.CreateViewGUI();
-
-        root.AddConsoleView();
-
-        return root;
-    }
-}
+var root = DebugViewer.Create();
+root.AddConsoleView();
 #endif
 ```
 ![console.png](Documentation/console.png)
 
-### `void AddProfileInfoLabel(this VisualElement root)`
+### `void AddProfileInfoLabel(this VisualElement visualElement)`
 パフォーマンスを確認できるラベルを追加します。
+更新間隔は既定で500ミリ秒です。`root.AddProfileInfoLabel(System.TimeSpan.FromSeconds(1));` のように `TimeSpan` を渡すと変更できます。
 ```csharp
 #if !DISABLE_DEBUGTOOLKIT
-public class MyDebugView : DebugViewerBase
-{
-    protected override VisualElement CreateViewGUI()
-    {
-        var root = base.CreateViewGUI();
-
-        root.AddProfileInfoLabel();
-
-        return root;
-    }
-}
+var root = DebugViewer.Create();
+root.AddProfileInfoLabel();
 #endif
 ```
 ![profile-info-label.png](Documentation/profile-info-label.png)
-
-### Unity 2023.2以降
-
 
 ### `ScrollView AddTab(this TabView tabView, string label = "")`
 TabViewに新しいタブを追加
@@ -173,19 +127,10 @@ VisualElementにTabViewとタブを追加
 
 ```csharp
 #if !DISABLE_DEBUGTOOLKIT
-public class MyDebugView : DebugViewerBase
-{
-    protected override VisualElement CreateViewGUI()
-    {
-        var root = base.CreateViewGUI();
-
-        var (tabView, scrollView) = root.AddTab("Tab1");
-        tabView.AddTab("Tab2");
-        scrollView.Add(new Button(() => { Debug.Log("Button Clicked!"); }) { text = "Click Me" });
-
-        return root;
-    }
-}
+var root = DebugViewer.Create();
+var (tabView, scrollView) = root.AddTab("Tab1");
+tabView.AddTab("Tab2");
+scrollView.Add(new Button(() => { Debug.Log("Button Clicked!"); }) { text = "Click Me" });
 #endif
 ```
 ![tab.png](Documentation/tab.png)
@@ -197,17 +142,10 @@ public class MyDebugView : DebugViewerBase
 `Ctrl or Cmd + Z`でUndo, `Ctrl or Cmd + Y`もしくは`Ctrl or Cmd + Shift + Z`でRedoに対応しています。
 ```csharp
 #if !DISABLE_DEBUGTOOLKIT
-public class MyDebugView : DebugViewerBase
-{
-    protected override VisualElement CreateViewGUI()
-    {
-        var root = base.CreateViewGUI();
-        var historyTextField = new HistoryTextField("Input");
-        historyTextField.RegisterValueChangedCallback(evt => Debug.Log(evt.newValue));
-        root.Add(historyTextField);
-        return root;
-    }
-}
+var root = DebugViewer.Create();
+var historyTextField = new HistoryTextField("Input");
+historyTextField.RegisterValueChangedCallback(evt => Debug.Log(evt.newValue));
+root.Add(historyTextField);
 #endif
 ```
 
@@ -277,9 +215,13 @@ importの順序には意味があります（同じ詳細度のルールは後�
 `DebugConst.StyleColor`にまとまっています。USSのトークンと対になっているので、
 片方を変えたらもう片方も合わせてください。
 
+## VR（ワールド空間 UI）
+
+シーンへの配置と XR 入力の設定は、Unity の XR Interaction Toolkit にある [World Space UI サンプル](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.3/manual/samples-world-space-ui.html)の `DemoScene` 内の UI Toolkit の例を参照してください。配置と入力はプロジェクト側で設定し、ワールド空間に配置した `UIDocument` を `DebugViewer.Create(document)` に渡すと、そこにデバッグメニューが追加されます。
+
 ## システム要件
 
-- Unity 2021.3以降
+- Unity 6.3 LTS（6000.3）以降
 - UIElements (UIToolkit)
 
 ## ライセンス

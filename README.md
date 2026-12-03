@@ -36,10 +36,13 @@ DebugToolkit is enabled by default after installation. No additional setup is re
 
 ### Basic Usage
 
-1. Create a class that inherits `DebugViewerBase`
-2. Override `CreateViewGUI()`
-3. Implement your debug menu inside `CreateViewGUI()`
-4. Call `Start()` at runtime
+Call `DebugViewer.Create()` at runtime. It returns the master window's content as a `VisualElement`. Add controls to it directly, or use `AddWindow()` to create another window.
+
+| Call | Where the menu is created |
+| --- | --- |
+| `DebugViewer.Create()` | In a new `UIDocument` that persists across scene changes. Each call creates a new menu. |
+| `DebugViewer.Create(panelSettings, themeStyleSheet)` | In a new persistent document with optional `PanelSettings` and `ThemeStyleSheet`. The theme is assigned only if the settings have none; an existing theme takes precedence. |
+| `DebugViewer.Create(document)` | In an existing `UIDocument`, alongside its current UI. Its lifetime and existing panel settings are preserved. If no settings are assigned, the toolkit assigns its defaults. The document must be active and attached to a panel when the menu is built. |
 
 ### Example
 
@@ -49,11 +52,11 @@ using DebugToolkit;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-public class MyDebugView : DebugViewerBase
+public class DebugInitializer : MonoBehaviour
 {
-    protected override VisualElement CreateViewGUI()
+    void Start()
     {
-        var root = base.CreateViewGUI();
+        var root = DebugViewer.Create();
 
         // Add performance info label
         root.AddProfileInfoLabel();
@@ -62,26 +65,6 @@ public class MyDebugView : DebugViewerBase
         var button = new Button() { text = "Hoge" };
         button.RegisterCallback<ClickEvent>(_ => Debug.Log("Hoge"));
         root.Add(button);
-
-        return root;
-    }
-}
-#endif
-```
-
-```csharp
-#if !DISABLE_DEBUGTOOLKIT
-using UnityEngine;
-
-public class DebugInitializer : MonoBehaviour
-{
-    private MyDebugView _debugView;
-
-    void Start()
-    {
-        _debugView = new MyDebugView();
-        // Build the debug menu
-        _debugView.Start();
     }
 }
 #endif
@@ -99,66 +82,38 @@ You can import `Samples` from Package Manager to try sample scenes and scripts.
 
 ## Extension Methods
 
-### `VisualElement AddWindow(this VisualElement root, string windowName)`
+### `VisualElement AddWindow(this VisualElement root, string windowName = "")`
 Adds a new debug window.
 ```csharp
 #if !DISABLE_DEBUGTOOLKIT
-public class MyDebugView : DebugViewerBase
-{
-    protected override VisualElement CreateViewGUI()
-    {
-        var root = base.CreateViewGUI();
-
-        var window = root.AddWindow("Window1");
-        window.Add(new Label("This is New Window"));
-
-        return root;
-    }
-}
+var root = DebugViewer.Create();
+var window = root.AddWindow("Window1");
+window.Add(new Label("This is New Window"));
 #endif
 ```
 ![window.png](Documentation/window.png)
 ![window-open.png](Documentation/window-open.png)
 
-### `void AddConsoleView(this VisualElement root)`
+### `VisualElement AddConsoleView(this VisualElement root)`
 Adds a console log viewer. You can check Unity’s console logs at runtime.
 ```csharp
 #if !DISABLE_DEBUGTOOLKIT
-public class MyDebugView : DebugViewerBase
-{
-    protected override VisualElement CreateViewGUI()
-    {
-        var root = base.CreateViewGUI();
-
-        root.AddConsoleView();
-
-        return root;
-    }
-}
+var root = DebugViewer.Create();
+root.AddConsoleView();
 #endif
 ```
 ![console.png](Documentation/console.png)
 
-### `void AddProfileInfoLabel(this VisualElement root)`
+### `void AddProfileInfoLabel(this VisualElement visualElement)`
 Adds a label that shows performance information.
+The default update interval is 500 ms. To change it, pass a `TimeSpan`, e.g. `root.AddProfileInfoLabel(System.TimeSpan.FromSeconds(1));`.
 ```csharp
 #if !DISABLE_DEBUGTOOLKIT
-public class MyDebugView : DebugViewerBase
-{
-    protected override VisualElement CreateViewGUI()
-    {
-        var root = base.CreateViewGUI();
-
-        root.AddProfileInfoLabel();
-
-        return root;
-    }
-}
+var root = DebugViewer.Create();
+root.AddProfileInfoLabel();
 #endif
 ```
 ![profile-info-label.png](Documentation/profile-info-label.png)
-
-### Unity 2023.2 or newer
 
 ### `ScrollView AddTab(this TabView tabView, string label = "")`
 Adds a new tab to an existing TabView.
@@ -168,19 +123,10 @@ Adds a TabView and a tab to the target VisualElement.
 
 ```csharp
 #if !DISABLE_DEBUGTOOLKIT
-public class MyDebugView : DebugViewerBase
-{
-    protected override VisualElement CreateViewGUI()
-    {
-        var root = base.CreateViewGUI();
-
-        var (tabView, scrollView) = root.AddTab("Tab1");
-        tabView.AddTab("Tab2");
-        scrollView.Add(new Button(() => { Debug.Log("Button Clicked!"); }) { text = "Click Me" });
-
-        return root;
-    }
-}
+var root = DebugViewer.Create();
+var (tabView, scrollView) = root.AddTab("Tab1");
+tabView.AddTab("Tab2");
+scrollView.Add(new Button(() => { Debug.Log("Button Clicked!"); }) { text = "Click Me" });
 #endif
 ```
 ![tab.png](Documentation/tab.png)
@@ -193,17 +139,10 @@ A TextField with undo/redo history.
 - Redo: `Ctrl or Cmd + Y` or `Ctrl or Cmd + Shift + Z`
 ```csharp
 #if !DISABLE_DEBUGTOOLKIT
-public class MyDebugView : DebugViewerBase
-{
-    protected override VisualElement CreateViewGUI()
-    {
-        var root = base.CreateViewGUI();
-        var historyTextField = new HistoryTextField("Input");
-        historyTextField.RegisterValueChangedCallback(evt => Debug.Log(evt.newValue));
-        root.Add(historyTextField);
-        return root;
-    }
-}
+var root = DebugViewer.Create();
+var historyTextField = new HistoryTextField("Input");
+historyTextField.RegisterValueChangedCallback(evt => Debug.Log(evt.newValue));
+root.Add(historyTextField);
 #endif
 ```
 
@@ -273,9 +212,13 @@ The few colors that depend on runtime state and therefore come from C# (log row 
 window-list toggles) live in `DebugConst.StyleColor`. They mirror the USS tokens: change one and the
 other has to follow.
 
+## VR (World Space UI)
+
+For scene placement and XR input, see the UI Toolkit station in the `DemoScene` from Unity’s XR Interaction Toolkit [World Space UI sample](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.3/manual/samples-world-space-ui.html). Configure your world-space `UIDocument` in the scene, then pass it to `DebugViewer.Create(document)` to add the menu. Your project controls its placement and input.
+
 ## Requirements
 
-- Unity 2021.3 or newer
+- Unity 6.3 LTS (6000.3) or newer
 - UIElements (UIToolkit)
 
 ## License

@@ -11,7 +11,7 @@ using Toggle = UnityEngine.UIElements.Toggle;
 
 namespace DebugToolkit
 {
-    public class DebugViewTest : DebugViewerBase
+    public class DebugViewTest
     {
         float _minXValue = 1f;
         float _maXValue = 100f;
@@ -47,10 +47,10 @@ namespace DebugToolkit
             Enum3
         }
 
-        protected override VisualElement CreateViewGUI()
+        public void Start()
         {
             //rootが最初のウィンドウ表示
-            var root = base.CreateViewGUI();
+            var root = DebugViewer.Create();
             var window = root.AddWindow("TestWindow");
             var (tabRoot, tab1) = window.AddTab("Tab1");
             var tab2 = tabRoot.AddTab("Tab2");
@@ -235,7 +235,6 @@ namespace DebugToolkit
             var window3Label = new Label() { text = "This is Window3." };
             window3.Add(window3Label);
 
-            return root;
         }
     }
 }

@@ -8,15 +8,15 @@ namespace DebugToolkit
 {
     public class HistoryTextField : TextField
     {
-        private readonly Stack<string> _undoStack = new Stack<string>();
-        private readonly Stack<string> _redoStack = new Stack<string>();
+        private readonly Stack<string> _undoStack = new();
+        private readonly Stack<string> _redoStack = new();
 
         private bool _isUndoRedoOperation;
 
         public HistoryTextField(string label = "") : base(label)
         {
-            this.RegisterValueChangedCallback(OnValueChanged);
-            RegisterCallback<KeyDownEvent>(OnKeyDown);
+            RegisterCallback<ChangeEvent<string>, HistoryTextField>(static (evt, self) => self.OnValueChanged(evt), this);
+            RegisterCallback<KeyDownEvent, HistoryTextField>(static (evt, self) => self.OnKeyDown(evt), this);
         }
 
         private void OnValueChanged(ChangeEvent<string> evt)
@@ -56,7 +56,7 @@ namespace DebugToolkit
                 _redoStack.Push(value);
 
                 _isUndoRedoOperation = true;
-                this.SetValueWithoutNotify(_undoStack.Pop());
+                SetValueWithoutNotify(_undoStack.Pop());
                 _isUndoRedoOperation = false;
             }
         }
@@ -68,7 +68,7 @@ namespace DebugToolkit
                 _undoStack.Push(value);
 
                 _isUndoRedoOperation = true;
-                this.SetValueWithoutNotify(_redoStack.Pop());
+                SetValueWithoutNotify(_redoStack.Pop());
                 _isUndoRedoOperation = false;
             }
         }

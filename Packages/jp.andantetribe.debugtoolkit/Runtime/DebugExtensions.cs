@@ -1,7 +1,6 @@
 #nullable enable
 
 using System;
-using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -14,7 +13,6 @@ namespace DebugToolkit
         public static void AddProfileInfoLabel(this VisualElement visualElement)
             => AddProfileInfoLabel(visualElement, TimeSpan.FromMilliseconds(500));
 
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void AddProfileInfoLabel(this VisualElement visualElement, in TimeSpan interval)
         {
             var label = new Label { enableRichText = true };
@@ -89,7 +87,6 @@ namespace DebugToolkit
         /// <param name="root">The root element to which the window will be added</param>
         /// <param name="windowName">The name/title of the window</param>
         /// <returns>The content area of the created window</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static VisualElement AddWindow(this VisualElement root, string windowName = "")
         {
             var window = new DebugWindow() { name = windowName };
@@ -121,7 +118,7 @@ namespace DebugToolkit
                 window.GetSafeAreaContainer().parent.BringToFront();
                 if (!window.ClassListContains(DebugConst.MasterWindowClassName))
                 {
-                    foreach (var debugWindow in window.GetAllDebugWindows())
+                    foreach (var debugWindow in window.GetAllDebugWindows().Build())
                     {
                         debugWindow.IsLastOperated = false;
                     }
@@ -184,6 +181,7 @@ namespace DebugToolkit
         /// Updates the window state.
         /// </summary>
         /// <param name="window">The window element.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static StyleColor GetWindowStateColor(VisualElement window)
             => window.style.display == DisplayStyle.Flex
                 ? DebugConst.StyleColor.WindowVisible
@@ -254,10 +252,10 @@ namespace DebugToolkit
             throw new InvalidOperationException("DebugWindow parent not found in the hierarchy.");
         }
 
-        internal static List<DebugWindow> GetAllDebugWindows(this VisualElement root)
-            => root.GetSafeAreaContainer().parent.parent.Query<DebugWindow>().ToList();
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal static UQueryBuilder<DebugWindow> GetAllDebugWindows(this VisualElement root)
+            => root.GetSafeAreaContainer().parent.parent.Query<DebugWindow>();
 
-#if UNITY_2023_2_OR_NEWER
         /// <summary>
         /// Adds a new tab to a TabView.
         /// </summary>
@@ -287,6 +285,5 @@ namespace DebugToolkit
             root.Add(tabView);
             return (tabView, tabView.AddTab(label));
         }
-#endif
     }
 }
