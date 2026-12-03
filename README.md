@@ -1,6 +1,6 @@
 [![Run the Unity Test](https://github.com/AndanteTribe/DebugToolkit/actions/workflows/unity-test.yml/badge.svg)](https://github.com/AndanteTribe/DebugToolkit/actions/workflows/unity-test.yml)
 [![Readme_JP](https://img.shields.io/badge/DebugToolkit-Japanese-red)](README_JP.md)
-![OpenUPM](https://img.shields.io/npm/v/jp.andantetribe.debugtoolkit?label=openupm\&registry_uri=https://package.openupm.com)
+[![OpenUPM](https://img.shields.io/npm/v/jp.andantetribe.debugtoolkit?label=openupm\&registry_uri=https://package.openupm.com)](https://openupm.com/packages/jp.andantetribe.debugtoolkit/)
 # DebugToolkit
 
 DebugToolkit is a library that makes it easy to build runtime debug menus.
